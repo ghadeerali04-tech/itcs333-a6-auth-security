@@ -12,7 +12,12 @@ function csrf_token(): string
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
-    return '';
+    
+    if (empty($_SESSION['_csrf_token']) || !is_string($_SESSION['_csrf_token'])) {
+        $_SESSION['_csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['_csrf_token'];
 }
 
 function csrf_validate(?string $token): bool
@@ -21,5 +26,10 @@ function csrf_validate(?string $token): bool
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
-    return false;
+
+   $expected = $_SESSION['_csrf_token'] ?? null;
+    if (!is_string($expected) || $expected === '' || !is_string($token) || $token === '') {
+        return false;
+    }
+    return hash_equals($expected, $token);
 }
